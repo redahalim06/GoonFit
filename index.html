@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f1115">
+<title>Ma muscu</title>
+<style>
+  :root { --bg:#0f1115; --card:#1a1d24; --line:#2a2e38; --txt:#e8eaf0; --mut:#8a90a0; --acc:#4ade80; --acc2:#38bdf8; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:var(--bg); color:var(--txt); font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; line-height:1.4; }
+  header { padding:18px 16px 8px; max-width:640px; margin:0 auto; }
+  h1 { margin:0; font-size:22px; }
+  .sub { color:var(--mut); font-size:13px; margin-top:2px; }
+  nav { display:flex; gap:8px; padding:10px 16px; max-width:640px; margin:0 auto; overflow-x:auto; }
+  nav button { flex:1; min-width:70px; background:var(--card); color:var(--txt); border:1px solid var(--line); border-radius:12px; padding:10px 6px; font-size:14px; cursor:pointer; }
+  nav button.active { border-color:var(--acc2); color:var(--acc2); }
+  nav button.done { color:var(--acc); }
+  main { max-width:640px; margin:0 auto; padding:0 16px 60px; }
+  .banner { background:linear-gradient(135deg,#14532d,#166534); border-radius:14px; padding:14px; margin:8px 0 14px; font-weight:600; display:none; }
+  .banner.show { display:block; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--mut); margin:18px 0 8px; }
+  .bar { height:6px; background:var(--line); border-radius:99px; overflow:hidden; margin:6px 0 4px; }
+  .bar > div { height:100%; background:var(--acc); width:0; transition:width .25s; }
+  .item { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px; margin-bottom:10px; display:flex; gap:12px; align-items:flex-start; transition:opacity .2s; }
+  .item input[type=checkbox] { width:26px; height:26px; margin-top:2px; accent-color:var(--acc); flex:none; cursor:pointer; }
+  .body { flex:1; min-width:0; }
+  .name { font-weight:600; font-size:16px; }
+  .machine { color:var(--mut); font-size:13px; }
+  .tags { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+  .tag { background:#0f1115; border:1px solid var(--line); border-radius:99px; padding:3px 10px; font-size:12.5px; }
+  .tag b { color:var(--acc2); font-weight:600; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .row a { color:var(--acc2); font-size:13px; text-decoration:none; border:1px solid var(--line); padding:4px 10px; border-radius:8px; }
+  .row label { color:var(--mut); font-size:13px; display:flex; align-items:center; gap:6px; }
+  .row input[type=text] { width:84px; background:#0f1115; color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:5px 8px; font-size:14px; }
+  .item.checked { opacity:.5; }
+  .item.checked .name { text-decoration:line-through; }
+  .grey .item, .grey h2, .grey .bar { opacity:.4; }
+  .grey .item { pointer-events:none; }
+  .actions { display:flex; gap:8px; margin-top:16px; }
+  .actions button { flex:1; background:transparent; color:var(--mut); border:1px solid var(--line); border-radius:12px; padding:10px; font-size:13px; cursor:pointer; }
+  .tip { color:var(--mut); font-size:12.5px; margin-top:20px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🏋️ Ma muscu</h1>
+  <div class="sub">4 séances / semaine · 1h-1h15 · objectif : force</div>
+</header>
+<nav id="nav"></nav>
+<main id="main"></main>
+
+<script>
+const tiktok = q => "https://www.tiktok.com/search?q=" + encodeURIComponent(q);
+
+const WARMUP = [
+  { id:"w1", name:"Cardio léger", machine:"Vélo ou tapis", time:"5 min", note:"Juste pour monter en température" },
+  { id:"w2", name:"1-2 séries légères du 1er exo", machine:"Poids très léger", time:"~2 min", note:"2 x 10 reps pour chauffer le mouvement" },
+];
+
+const SESSIONS = [
+  { id:"s1", title:"Séance 1", sub:"Haut A (pousser)", exos:[
+    { name:"Presse pectoraux", machine:"Chest press", sets:4, reps:"5", rest:"2-3 min" },
+    { name:"Presse épaules", machine:"Shoulder press", sets:3, reps:"5", rest:"2-3 min" },
+    { name:"Rowing assis", machine:"Seated row", sets:3, reps:"8", rest:"2-3 min" },
+    { name:"Tirage vertical", machine:"Lat pulldown", sets:3, reps:"8", rest:"2-3 min" },
+  ]},
+  { id:"s2", title:"Séance 2", sub:"Bas A", exos:[
+    { name:"Presse à cuisses", machine:"Leg press", sets:4, reps:"5", rest:"2-3 min" },
+    { name:"Leg curl (ischios)", machine:"Leg curl", sets:3, reps:"8", rest:"2 min" },
+    { name:"Fentes", machine:"Haltères", sets:3, reps:"8", rest:"2 min" },
+    { name:"Gainage", machine:"Au sol", sets:3, reps:"30 s", rest:"1 min" },
+  ]},
+  { id:"s3", title:"Séance 3", sub:"Haut B (tirer)", exos:[
+    { name:"Rowing assis", machine:"Seated row", sets:4, reps:"5", rest:"2-3 min" },
+    { name:"Presse pectoraux inclinée", machine:"Incline chest press", sets:3, reps:"6", rest:"2-3 min" },
+    { name:"Tirage vertical", machine:"Lat pulldown", sets:3, reps:"6", rest:"2-3 min" },
+    { name:"Curl biceps", machine:"Biceps curl", sets:2, reps:"10", rest:"1-1h30" },
+    { name:"Triceps", machine:"Triceps pushdown (poulie)", sets:2, reps:"10", rest:"1-1h30" },
+  ]},
+  { id:"s4", title:"Séance 4", sub:"Bas B", exos:[
+    { name:"Presse à cuisses", machine:"Leg press", sets:3, reps:"6", rest:"2-3 min" },
+    { name:"Hip thrust / pont fessier", machine:"Hip thrust", sets:3, reps:"8", rest:"2 min" },
+    { name:"Leg curl (ischios)", machine:"Leg curl", sets:3, reps:"8", rest:"2 min" },
+    { name:"Mollets", machine:"Calf raise", sets:3, reps:"12", rest:"1-1h30" },
+  ]},
+];
+
+// ---------- stockage (localStorage, try/catch) ----------
+const KEY = "muscu-v1";
+let state = { done:{}, weights:{}, current:"s1" };
+try { const raw = localStorage.getItem(KEY); if (raw) state = Object.assign(state, JSON.parse(raw)); } catch(e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e) {} };
+
+// ---------- helpers ----------
+const itemsOf = s => [...WARMUP.map(w => s.id+"-"+w.id), ...s.exos.map((_, i) => s.id+"-e"+i)];
+const progress = s => { const ids = itemsOf(s); const n = ids.filter(id => state.done[id]).length; return { n, total:ids.length, full:n===ids.length }; };
+const el = (html) => { const d = document.createElement("div"); d.innerHTML = html.trim(); return d.firstChild; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function renderNav() {
+  const nav = document.getElementById("nav");
+  nav.innerHTML = "";
+  SESSIONS.forEach(s => {
+    const p = progress(s);
+    const b = document.createElement("button");
+    b.textContent = (p.full ? "✔ " : "") + s.title.replace("Séance ", "S");
+    b.className = (state.current===s.id ? "active " : "") + (p.full ? "done" : "");
+    b.onclick = () => { state.current = s.id; save(); render(); };
+    nav.appendChild(b);
+  });
+}
+
+function renderMain() {
+  const main = document.getElementById("main");
+  const s = SESSIONS.find(x => x.id===state.current);
+  const p = progress(s);
+  main.innerHTML = "";
+  main.className = p.full ? "grey" : "";
+
+  main.appendChild(el(`<div class="banner ${p.full ? "show" : ""}" style="opacity:1">✅ ${esc(s.title)} terminée, bien joué !</div>`));
+  main.appendChild(el(`<div><div style="font-size:18px;font-weight:700">${esc(s.title)} · ${esc(s.sub)}</div>
+    <div class="bar"><div style="width:${Math.round(p.n/p.total*100)}%"></div></div>
+    <div class="sub">${p.n} / ${p.total} faits</div></div>`));
+
+  main.appendChild(el(`<h2>Échauffement</h2>`));
+  WARMUP.forEach(w => {
+    const id = s.id+"-"+w.id;
+    main.appendChild(item(id, `<div class="name">${esc(w.name)}</div>
+      <div class="machine">${esc(w.machine)} · ${esc(w.note)}</div>
+      <div class="tags"><span class="tag"><b>${esc(w.time)}</b></span></div>`));
+  });
+
+  main.appendChild(el(`<h2>Exercices (dans l'ordre)</h2>`));
+  s.exos.forEach((x, i) => {
+    const id = s.id+"-e"+i;
+    const wKey = s.id+"-"+i;
+    main.appendChild(item(id, `<div class="name">${i+1}. ${esc(x.name)}</div>
+      <div class="machine">${esc(x.machine)}</div>
+      <div class="tags">
+        <span class="tag"><b>${x.sets}</b> séries</span>
+        <span class="tag"><b>${esc(x.reps)}</b> reps</span>
+        <span class="tag">repos <b>${esc(x.rest)}</b></span>
+      </div>
+      <div class="row">
+        <a href="${tiktok(x.machine + " machine tutoriel salle")}" target="_blank" rel="noopener">▶ TikTok</a>
+        <label>Charge <input type="text" inputmode="decimal" placeholder="kg" value="${esc(state.weights[wKey]||"")}" data-w="${wKey}"></label>
+      </div>`));
+  });
+
+  main.querySelectorAll("input[data-w]").forEach(inp => {
+    inp.addEventListener("input", () => { state.weights[inp.dataset.w] = inp.value; save(); });
+  });
+
+  const actions = el(`<div class="actions"><button id="resetS">Réinitialiser cette séance</button><button id="resetAll">Nouvelle semaine (tout décocher)</button></div>`);
+  main.appendChild(actions);
+  actions.querySelector("#resetS").onclick = () => { itemsOf(s).forEach(id => delete state.done[id]); save(); render(); };
+  actions.querySelector("#resetAll").onclick = () => { if (confirm("Tout décocher pour une nouvelle semaine ? (les charges sont gardées)")) { state.done = {}; save(); render(); } };
+  main.appendChild(el(`<div class="tip">Les liens TikTok ouvrent une recherche. Si tu trouves une vidéo qui te plaît, tu peux remplacer le lien dans le code.<br>Tout est sauvegardé sur ce téléphone/navigateur.</div>`));
+}
+
+function item(id, inner) {
+  const checked = !!state.done[id];
+  const d = el(`<div class="item ${checked ? "checked" : ""}"><input type="checkbox" ${checked ? "checked" : ""}><div class="body">${inner}</div></div>`);
+  d.querySelector("input[type=checkbox]").addEventListener("change", e => {
+    if (e.target.checked) state.done[id] = true; else delete state.done[id];
+    save(); render();
+  });
+  return d;
+}
+
+function render() { renderNav(); renderMain(); }
+render();
+</script>
+</body>
+</html>
